@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WeatherX - Premium Weather App</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Segoe UI',sans-serif;
+}
+
+body{
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    overflow:hidden;
+    background:linear-gradient(
+        135deg,
+        #020617,
+        #0f172a,
+        #111827,
+        #1e293b
+    );
+    background-size:400% 400%;
+    animation:bgMove 15s ease infinite;
+}
+
+@keyframes bgMove{
+    0%{background-position:0% 50%;}
+    50%{background-position:100% 50%;}
+    100%{background-position:0% 50%;}
+}
+
+/* Animated Particles */
+body::before,
+body::after{
+    content:"";
+    position:absolute;
+    width:200%;
+    height:200%;
+    background-image:
+    radial-gradient(circle, rgba(59,130,246,.8) 2px, transparent 2px);
+    background-size:80px 80px;
+    animation:floatParticles 40s linear infinite;
+    opacity:.25;
+}
+
+body::after{
+    animation-direction:reverse;
+    opacity:.15;
+}
+
+@keyframes floatParticles{
+    from{
+        transform:translate(0,0);
+    }
+    to{
+        transform:translate(-200px,-200px);
+    }
+}
+
+/* Weather Card */
+.weather-card{
+    position:relative;
+    z-index:10;
+
+    width:95%;
+    max-width:500px;
+
+    background:rgba(255,255,255,0.06);
+    backdrop-filter:blur(20px);
+
+    border:1px solid rgba(255,255,255,0.1);
+
+    border-radius:30px;
+
+    padding:35px;
+
+    text-align:center;
+
+    color:white;
+
+    box-shadow:
+    0 0 25px rgba(59,130,246,.25),
+    0 0 80px rgba(59,130,246,.15);
+}
+
+.logo{
+    font-size:2.2rem;
+    color:#60a5fa;
+    margin-bottom:10px;
+}
+
+.clock{
+    color:#93c5fd;
+    margin-bottom:20px;
+    letter-spacing:2px;
+    font-size:1rem;
+}
+
+.search-box{
+    display:flex;
+    gap:10px;
+    margin-bottom:25px;
+}
+
+.search-box input{
+    flex:1;
+    padding:14px;
+
+    border:none;
+    outline:none;
+
+    border-radius:15px;
+
+    background:#1e293b;
+    color:white;
+
+    font-size:16px;
+}
+
+.search-box input::placeholder{
+    color:#94a3b8;
+}
+
+.search-box button{
+    border:none;
+    border-radius:15px;
+
+    padding:14px 20px;
+
+    background:#2563eb;
+    color:white;
+
+    cursor:pointer;
+
+    transition:.3s;
+}
+
+.search-box button:hover{
+    transform:translateY(-3px);
+    background:#3b82f6;
+    box-shadow:0 0 20px #3b82f6;
+}
+
+.weather-info img{
+    width:110px;
+}
+
+.city{
+    font-size:1.8rem;
+    margin-top:10px;
+}
+
+.temp{
+    font-size:5rem;
+    font-weight:bold;
+    color:#60a5fa;
+    text-shadow:0 0 25px rgba(96,165,250,.6);
+}
+
+.condition{
+    font-size:1.2rem;
+    color:#cbd5e1;
+    margin-bottom:20px;
+}
+
+.details{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:12px;
+    margin-top:20px;
+}
+
+.detail-box{
+    background:rgba(255,255,255,.05);
+    border:1px solid rgba(255,255,255,.08);
+
+    padding:15px;
+    border-radius:15px;
+
+    transition:.3s;
+}
+
+.detail-box:hover{
+    transform:translateY(-5px);
+    box-shadow:0 0 20px rgba(59,130,246,.4);
+}
+
+.detail-box .icon{
+    font-size:1.5rem;
+    margin-bottom:8px;
+}
+
+.loading{
+    margin-top:20px;
+    font-size:18px;
+    color:#93c5fd;
+}
+
+@media(max-width:500px){
+
+    .temp{
+        font-size:4rem;
+    }
+
+    .details{
+        grid-template-columns:1fr;
+    }
+
+    .search-box{
+        flex-direction:column;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="weather-card">
+
+    <div class="logo">🌦 WeatherX</div>
+
+    <div class="clock" id="clock"></div>
+
+    <div class="search-box">
+        <input
+            type="text"
+            id="cityInput"
+            placeholder="Enter City Name..."
+        >
+        <button onclick="getWeather()">Search</button>
+    </div>
+
+    <div id="weatherResult" class="weather-info">
+        <h3>🔍 Search any city to view live weather</h3>
+    </div>
+
+</div>
+
+<script>
+
+// Live Clock
+function updateClock(){
+    const now = new Date();
+
+    document.getElementById("clock").innerHTML =
+        now.toLocaleTimeString();
+}
+
+setInterval(updateClock,1000);
+updateClock();
+
+
+// Weather Function
+async function getWeather(){
+
+    const city = document.getElementById("cityInput").value.trim();
+
+    if(city === ""){
+        alert("Please enter a city name.");
+        return;
+    }
+
+    const apiKey = "d1afd412566b4346bcc103058261706";
+
+    const url =
+    `https://api.weatherapi.com/v1/current.json?key=${apiKey}&q=${city}&aqi=yes`;
+
+    document.getElementById("weatherResult").innerHTML =
+    `<div class="loading">⏳ Loading weather data...</div>`;
+
+    try{
+
+        const response = await fetch(url);
+        const data = await response.json();
+
+        if(data.error){
+            document.getElementById("weatherResult").innerHTML =
+            `<h3>❌ City not found</h3>`;
+            return;
+        }
+
+        document.getElementById("weatherResult").innerHTML = `
+
+            <h2 class="city">
+                📍 ${data.location.name},
+                ${data.location.country}
+            </h2>
+
+            <img
+                src="https:${data.current.condition.icon}"
+                alt="Weather Icon"
+            >
+
+            <div class="temp">
+                ${data.current.temp_c}°C
+            </div>
+
+            <div class="condition">
+                ${data.current.condition.text}
+            </div>
+
+            <div class="details">
+
+                <div class="detail-box">
+                    <div class="icon">💧</div>
+                    <h3>${data.current.humidity}%</h3>
+                    <small>Humidity</small>
+                </div>
+
+                <div class="detail-box">
+                    <div class="icon">🌬️</div>
+                    <h3>${data.current.wind_kph}</h3>
+                    <small>Wind km/h</small>
+                </div>
+
+                <div class="detail-box">
+                    <div class="icon">☁️</div>
+                    <h3>${data.current.cloud}%</h3>
+                    <small>Cloud Cover</small>
+                </div>
+
+            </div>
+
+        `;
+    }
+
+    catch(error){
+
+        document.getElementById("weatherResult").innerHTML =
+        `<h3>⚠️ Unable to fetch weather data.</h3>`;
+
+        console.error(error);
+    }
+}
+
+// Search on Enter key
+document.getElementById("cityInput")
+.addEventListener("keypress",function(e){
+
+    if(e.key === "Enter"){
+        getWeather();
+    }
+
+});
+</script>
+
+</body>
+</html>
